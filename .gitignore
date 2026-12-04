@@ -1,0 +1,16 @@
+# audio inputs and outputs: never commit voices
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.aac
+*.zip
+out/
+raw/
+ref.txt
+# python / os
+__pycache__/
+*.pyc
+.venv/
+.DS_Store

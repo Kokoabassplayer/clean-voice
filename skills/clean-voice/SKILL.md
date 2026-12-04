@@ -37,7 +37,7 @@ The **clean chain** (the clean-voice method by Nuttapong Buttprom), applied to e
    `--backend auto` (the default) takes the saved choice, else the doctor's pick; exit code 3 means it needs the user's answer to its printed question. Per backend:
    - **cuda / mac-mps / mac-cpu / cpu**: the first run builds a private Python env (~2 GB) and downloads the model (~5 GB); later runs start in seconds. It runs under `nice` and falls back from MPS to CPU when memory is short.
    - **colab**: starts a T4, runs, downloads and stops the session, on failure too. Done when it prints `stopped Colab session`; confirm `colab sessions` lists none of yours.
-   - **kaggle**: pushes a private notebook, polls, downloads. Needs a phone-verified Kaggle account with GPU quota left (details: the gpu-job skill's `kaggle.md`).
+   - **kaggle**: pushes a private notebook (GPU T4 x2), polls, downloads, then deletes the notebook (it embeds the reference voice) and prints the GPU hours used. Needs a phone-verified Kaggle account with GPU quota left (details: the gpu-job skill's `kaggle.md`). Done when it prints `deleted the private Kaggle notebook`.
    - **notebook**: writes `out/clean-voice-XXXX.ipynb` and prints the user's steps (upload to Colab, Runtime → Run all). Relay them exactly, then let the command keep waiting: it picks up the zip from `~/Downloads` by itself. If it times out, run `narrate.py collect PATH/TO/clean-voice-XXXX.zip --out out/`.
    - **space**: no install, but minutes per line in a shared queue, and lines over ~8 s are cut; split long lines first.
 

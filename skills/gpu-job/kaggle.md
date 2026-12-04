@@ -23,8 +23,16 @@ Sources: the [Kaggle CLI docs](https://github.com/Kaggle/kaggle-cli/blob/main/do
    ```
 
    `enable_internet` is needed for `pip install` and model downloads. Keep `is_private: true`.
-3. **Push**: `kaggle kernels push -p DIR --accelerator NvidiaTeslaT4`. Done when it prints the kernel URL.
-4. **Poll**: `kaggle kernels status USER/job-abc123` every 30 s until it says complete or error. Allow 5–10 minutes of start-up and install before the job's own work.
+3. **Push**: `kaggle kernels push -p DIR --accelerator NvidiaTeslaT4` (that is the GPU T4 x2). Done when it prints the kernel URL. Note `kaggle quota` (GPU hours used and left) before and after.
+4. **Poll**: `kaggle kernels status USER/job-abc123` every 15 s until it says complete or error. `kaggle kernels logs -f USER/job-abc123` streams the job's output live.
 5. **Download**: `kaggle kernels output USER/job-abc123 -p OUT -o`. Done when the zip is in `OUT/`. On error, the `.log` file there holds the traceback.
 
-The run stops on its own when the script ends. The private notebook stays in the user's account (kaggle.com/code); mention it so they can delete it.
+6. **Delete**: `kaggle kernels delete -y USER/job-abc123`. The notebook's source holds the embedded inputs (a private voice, say), and deleting also stops a run that overran your wait. Keep it only when it failed and you still need its log.
+
+The run stops on its own when the script ends. Done when `kaggle kernels list --mine` no longer lists it.
+
+## Measured (clean-voice, 10 Thai lines, 2026-12-05)
+
+Push to cleaned files on the Mac: 4 min 56 s, 0.07 GPU hour. Running about 5 s after the push (no queue that day); `pip install voxcpm` 75 s; model download 35 s (~5 GB from Hugging Face) and load 23 s; lines 3–9 s each after a 35 s first line (CUDA warm-up); the same speed as a Colab T4. The job uses one of the two T4s.
+
+**Model cache: not used, on purpose.** A private cache (a Kaggle dataset, model, or a notebook's output attached through `kernel_sources`) would only replace the 35 s download, while it keeps a 5 GB copy in the account that has to be maintained per model version, and reading it from `/kaggle/input` is not free either. The pip install (75 s) is the bigger cost and a cache does not remove it. Revisit if Hugging Face downloads become slow or rate-limited (the job downloads unauthenticated).

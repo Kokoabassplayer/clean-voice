@@ -226,11 +226,22 @@ def kaggle_user() -> str:
     return m.group(1)
 
 
+def kaggle_gpu_hours() -> tuple[float, float] | None:
+    """(GPU hours used, GPU hours left) this week, from `kaggle quota`; None if the CLI cannot tell."""
+    out = sh(["kaggle", "quota"], capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout or ""
+    m = re.search(r"^GPU\s+([\d.]+)h\s+([\d.]+)h", out, re.M)
+    return (float(m.group(1)), float(m.group(2))) if m else None
+
+
 def run_kaggle(job: Path, out: Path, jid: str, wait_min: int) -> int:
     if not shutil.which("kaggle"):
         raise RuntimeError("kaggle CLI not found: uv tool install kaggle")
     slug = f"clean-voice-{jid}"
     kernel = f"{kaggle_user()}/{slug}"
+    before = kaggle_gpu_hours()
+    if before:
+        say(f"Kaggle GPU quota: {before[0]:.2f} h used, {before[1]:.2f} h left this week")
+    keep = False
     with tempfile.TemporaryDirectory(prefix="clean-voice-") as tmp:
         kdir = Path(tmp) / "kernel"
         kdir.mkdir()
@@ -240,30 +251,41 @@ def run_kaggle(job: Path, out: Path, jid: str, wait_min: int) -> int:
             "is_private": True, "enable_gpu": True, "enable_internet": True, "machine_shape": "NvidiaTeslaT4",
             "dataset_sources": [], "competition_sources": [], "kernel_sources": [],
         }, indent=2), encoding="utf-8")
-        say(f"pushing private Kaggle notebook {kernel} (T4, internet on) ...")
+        say(f"pushing private Kaggle notebook {kernel} (GPU T4 x2, internet on) ...")
         push = sh(["kaggle", "kernels", "push", "-p", kdir, "--accelerator", "NvidiaTeslaT4"],
                   capture_output=True, text=True)
         say((push.stdout + push.stderr).strip())
         if push.returncode or "error" in (push.stdout + push.stderr).lower():
             raise RuntimeError("Kaggle push failed. GPU + internet need a phone-verified Kaggle account "
                                "(kaggle.com/settings) and GPU quota left this week.")
-        deadline, status = time.time() + wait_min * 60, ""
-        while time.time() < deadline:
-            time.sleep(30)
-            status = sh(["kaggle", "kernels", "status", kernel], capture_output=True, text=True).stdout.lower()
-            say(f"  {time.strftime('%H:%M:%S')} {status.strip()[-80:]}")
-            if any(s in status for s in ("complete", "error", "cancel")):
-                break
-        dl = Path(tmp) / "output"
-        sh(["kaggle", "kernels", "output", kernel, "-p", dl, "-o"], capture_output=True)
-        zipped = dl / f"{slug}.zip"
-        if "complete" not in status or not zipped.exists():
-            logs = sorted(dl.glob("*.log"))
-            tail = logs[0].read_text(encoding="utf-8", errors="replace")[-2000:] if logs else ""
-            raise RuntimeError(f"Kaggle run did not finish ({status.strip() or 'timed out'}).\n{tail}\n"
-                               f"See https://www.kaggle.com/code/{kernel}")
-        safe_extract(zipped, out)
-    say(f"the private notebook stays in your Kaggle account: https://www.kaggle.com/code/{kernel}")
+        try:
+            deadline, status = time.time() + wait_min * 60, ""
+            while time.time() < deadline:
+                time.sleep(15)
+                status = sh(["kaggle", "kernels", "status", kernel], capture_output=True, text=True).stdout.lower()
+                say(f"  {time.strftime('%H:%M:%S')} {status.strip()[-80:]}")
+                if any(s in status for s in ("complete", "error", "cancel")):
+                    break
+            dl = Path(tmp) / "output"
+            sh(["kaggle", "kernels", "output", kernel, "-p", dl, "-o"], capture_output=True)
+            zipped = dl / f"{slug}.zip"
+            if "complete" not in status or not zipped.exists():
+                logs = sorted(dl.glob("*.log"))
+                tail = logs[0].read_text(encoding="utf-8", errors="replace")[-2000:] if logs else ""
+                keep = "error" in status  # a finished, failed run: keep it so its log can be read on kaggle.com
+                where = (f"Its log: https://www.kaggle.com/code/{kernel} (delete it afterwards: "
+                         f"kaggle kernels delete -y {kernel})" if keep else "")
+                raise RuntimeError(f"Kaggle run did not finish ({status.strip() or 'timed out'}).\n{tail}\n{where}")
+            safe_extract(zipped, out)
+        finally:
+            # The notebook embeds the reference voice: delete it (this also stops a run that timed out).
+            if not keep:
+                gone = sh(["kaggle", "kernels", "delete", "-y", kernel], capture_output=True, text=True)
+                say(f"deleted the private Kaggle notebook {kernel}" if not gone.returncode
+                    else f"could not delete {kernel}: delete it at https://www.kaggle.com/code/{kernel}")
+            after = kaggle_gpu_hours()
+            if before and after:
+                say(f"Kaggle GPU hours used: {after[0] - before[0]:.2f}, {after[1]:.2f} h left this week")
     return 0
 
 

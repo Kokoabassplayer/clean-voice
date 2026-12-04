@@ -49,7 +49,7 @@ Best first. Every option runs the same model with the same reference and setting
 |---|---|---|---|
 | `cuda`: your NVIDIA GPU (Linux, Windows) | 8 GB+ VRAM, ffmpeg, uv | ~2–3 min (estimate) | free |
 | `colab`: Colab GPU, headless | Colab Pro / pay-as-you-go units, the [colab CLI](#colab-cli) | ~5 min (2 lines measured: 4 min) | ~0.1 compute unit |
-| `kaggle`: Kaggle GPU, headless | a Kaggle account with a verified phone, the kaggle CLI (see below) | ~8 min (estimate) | free, from ~30 GPU h/week |
+| `kaggle`: Kaggle GPU, headless | a Kaggle account with a verified phone, the kaggle CLI (see below) | ~5 min (10 lines measured: 4 min 56 s) | free, ~0.07 of ~30 GPU h/week |
 | `notebook`: free Colab | a Google account and a browser; you press **Run all** once | ~7 min + your click | free |
 | `mac-mps`: Apple Silicon GPU | a 32 GB+ Mac with ~14 GB free | ~2–3 min (estimate) | free |
 | `mac-cpu`: Apple Silicon CPU | ~8 GB of free memory | ~5–7 min (24–42 s a line on an M3 Pro) | free |
@@ -60,7 +60,7 @@ Local backends build a private Python env (~2 GB) and download the model (~5 GB)
 
 **Why the free Colab tier is a notebook.** The [Colab FAQ](https://research.google.com/colaboratory/faq.html) disallows "bypassing the notebook UI" on runtimes running free of charge, and says GPU access there is "heavily restricted". So for free Colab the tool writes a self-contained notebook (your inputs embedded); you upload it at colab.research.google.com and press Runtime → Run all; it downloads `clean-voice-XXXX.zip`, which the tool picks up from your Downloads folder. With compute units, the `colab` backend drives the GPU from the terminal instead.
 
-**Kaggle.** GPU and internet in Kaggle notebooks need a phone-verified account (kaggle.com → Settings). The free GPU quota is about 30 hours a week, floating with demand, reset weekly; one session runs at most 12 hours. Sign in with `kaggle auth login` (or put a token in `~/.kaggle/`), install the CLI with `uv tool install kaggle`. The run is a private notebook in your account.
+**Kaggle.** GPU and internet in Kaggle notebooks need a phone-verified account (kaggle.com → Settings). The free GPU quota is about 30 hours a week, floating with demand, reset weekly; one session runs at most 12 hours. Sign in with `kaggle auth login` (or put a token in `~/.kaggle/`), install the CLI with `uv tool install kaggle`. The run is a private notebook (GPU T4 x2, internet on) that embeds your reference voice, so the tool deletes it as soon as the result is downloaded; it reports the GPU hours used from `kaggle quota`. When `colab` and `kaggle` are both ready, `doctor` picks `kaggle`: free and no slower.
 
 **The Space** ([chenchenaoyang/VoxCPM](https://huggingface.co/spaces/chenchenaoyang/VoxCPM)) runs the same model on a free shared CPU. It can queue for minutes per line and cuts speech at about 8 seconds, so keep lines short. It is the last resort when nothing else works.
 
@@ -75,7 +75,8 @@ Local backends build a private Python env (~2 GB) and download the model (~5 GB)
 | `clean_voice.py` on existing wavs | same Mac (ffmpeg 9) | 2026-12-05 | re-cleaned the Colab raw files: identical LUFS and true peak to the T4's own result |
 | `notebook` generation | same Mac | 2026-12-05 | valid nbformat 4, every cell parses, embedded inputs byte-identical; Run all itself is a user step and was not pressed |
 | `space`, 1 line | same Mac | 2026-12-05 | one Thai sentence: 3 min 50 s including the one-time client install; 4.34 s at -16.2 LUFS. A 0.7 s one-word line read -18.8 LUFS: too short for loudnorm to measure |
-| `cuda`, `cpu` (non-Mac), `kaggle`; a Windows or Linux machine as the local host | — | — | **not tested yet**: written to the same pattern (the Colab run did exercise the job and clean chain on Linux x86_64); Kaggle needs credentials this Mac does not have |
+| `kaggle`, 10 lines | GPU T4 x2 notebook from the same Mac | 2026-12-05 | 4 min 56 s from push to cleaned files: running ~5 s after the push, `pip install voxcpm` 75 s, model download 35 s (~5 GB from Hugging Face) + load 23 s, lines 3.0 / 5.7 / 34.8 s (min / median / max; the first line includes CUDA warm-up, the rest 3.0–8.6 s), 0.07 GPU hour. Same per-line speed as the `colab` T4; 9 of 10 lines at -16 ±1 LUFS, one peak-limited take flagged. Only one of the two T4s is used. A second run with the fixed script: 4 min 24 s (15 s polling), 0.06 GPU hour, notebook deleted after download |
+| `cuda`, `cpu` (non-Mac); a Windows or Linux machine as the local host | — | — | **not tested yet**: written to the same pattern (the Colab and Kaggle runs did exercise the job and clean chain on Linux x86_64) |
 
 The clean chain's deep-filter binaries for macOS (arm64, x86_64), Linux (x86_64, aarch64, armv7) and Windows (x86_64) were checked against their pinned SHA-256 on 2026-12-05; only the macOS arm64 and Linux x86_64 (on Colab) binaries were run.
 
@@ -197,7 +198,7 @@ python3 clean-voice/scripts/clean_voice.py my-voice.wav      # ได้ไฟ�
 |---|---|---|---|
 | `cuda`: การ์ดจอ NVIDIA ของคุณ (Linux, Windows) | VRAM 8 GB ขึ้นไป, ffmpeg, uv | ~2–3 นาที (ประมาณการ) | ฟรี |
 | `colab`: GPU ของ Colab สั่งจาก terminal | Colab Pro หรือ compute unit แบบจ่ายตามใช้, [colab CLI](#colab-cli) | ~5 นาที | ~0.1 compute unit |
-| `kaggle`: GPU ของ Kaggle สั่งจาก terminal | บัญชี Kaggle ที่ยืนยันเบอร์โทรแล้ว, kaggle CLI (ดูด้านล่าง) | ~8 นาที (ประมาณการ) | ฟรี จากโควตา ~30 ชม./สัปดาห์ |
+| `kaggle`: GPU ของ Kaggle สั่งจาก terminal | บัญชี Kaggle ที่ยืนยันเบอร์โทรแล้ว, kaggle CLI (ดูด้านล่าง) | ~5 นาที (วัดจริง 10 บรรทัด: 4 นาที 56 วินาที) | ฟรี ใช้ ~0.07 จากโควตา ~30 ชม./สัปดาห์ |
 | `notebook`: Colab ฟรี | บัญชี Google และเบราว์เซอร์ คุณกด **Run all** เองหนึ่งครั้ง | ~7 นาที + เวลาที่คุณกด | ฟรี |
 | `mac-mps`: GPU ของ Mac ชิป Apple | Mac แรม 32 GB ขึ้นไป และว่าง ~14 GB | ~2–3 นาที (ประมาณการ) | ฟรี |
 | `mac-cpu`: CPU ของ Mac ชิป Apple | หน่วยความจำว่าง ~8 GB | ~5–7 นาที (บรรทัดละ 24–42 วินาทีบน M3 Pro) | ฟรี |
@@ -208,17 +209,17 @@ python3 clean-voice/scripts/clean_voice.py my-voice.wav      # ได้ไฟ�
 
 **ทำไม Colab ฟรีต้องเป็น notebook** [Colab FAQ](https://research.google.com/colaboratory/faq.html) ห้าม "bypassing the notebook UI" (ข้ามหน้า notebook) บน runtime ที่ใช้ฟรี และบอกว่า GPU ในแบบฟรี "heavily restricted" (จำกัดมาก) เครื่องมือนี้จึงเขียน notebook ที่มีไฟล์ของคุณฝังอยู่ในตัว ให้คุณอัปโหลดที่ colab.research.google.com แล้วกด Runtime → Run all เมื่อเสร็จจะดาวน์โหลด `clean-voice-XXXX.zip` ให้ และเครื่องมือจะหยิบจากโฟลเดอร์ Downloads ไปใช้ต่อเอง ถ้ามี compute unit ทาง `colab` จะสั่ง GPU จาก terminal ได้เลย
 
-**Kaggle** การเปิด GPU และอินเทอร์เน็ตใน notebook ของ Kaggle ต้องยืนยันเบอร์โทรศัพท์ก่อน (kaggle.com → Settings) โควตา GPU ฟรีประมาณ 30 ชั่วโมงต่อสัปดาห์ ขึ้นลงตามความต้องการใช้ รีเซ็ตทุกสัปดาห์ หนึ่ง session รันได้ไม่เกิน 12 ชั่วโมง ล็อกอินด้วย `kaggle auth login` (หรือวาง token ไว้ใน `~/.kaggle/`) และติดตั้ง CLI ด้วย `uv tool install kaggle` งานจะเป็น notebook ส่วนตัวในบัญชีของคุณ
+**Kaggle** การเปิด GPU และอินเทอร์เน็ตใน notebook ของ Kaggle ต้องยืนยันเบอร์โทรศัพท์ก่อน (kaggle.com → Settings) โควตา GPU ฟรีประมาณ 30 ชั่วโมงต่อสัปดาห์ ขึ้นลงตามความต้องการใช้ รีเซ็ตทุกสัปดาห์ หนึ่ง session รันได้ไม่เกิน 12 ชั่วโมง ล็อกอินด้วย `kaggle auth login` (หรือวาง token ไว้ใน `~/.kaggle/`) และติดตั้ง CLI ด้วย `uv tool install kaggle` งานจะเป็น notebook ส่วนตัว (GPU T4 x2 เปิดอินเทอร์เน็ต) ที่ฝังเสียงต้นแบบของคุณไว้ เครื่องมือจึงลบ notebook ทิ้งทันทีที่ดาวน์โหลดผลเสร็จ และรายงานชั่วโมง GPU ที่ใช้จาก `kaggle quota` ถ้า `colab` และ `kaggle` พร้อมทั้งคู่ `doctor` จะเลือก `kaggle` เพราะฟรีและไม่ช้ากว่า
 
 **Space** ([chenchenaoyang/VoxCPM](https://huggingface.co/spaces/chenchenaoyang/VoxCPM)) รันโมเดลเดียวกันบน CPU ฟรีที่ใช้ร่วมกัน อาจต้องรอคิวบรรทัดละหลายนาที และตัดเสียงที่ประมาณ 8 วินาที ให้เขียนบรรทัดสั้น ๆ ใช้เป็นทางสุดท้ายเมื่อทางอื่นใช้ไม่ได้
 
 ### ผลการทดสอบ
 
-ดูตาราง [Tested](#tested) ด้านบน ทดสอบแล้วบน Mac ชิป M3 Pro (18 GB) เมื่อ 2026-12-05 ได้แก่ `doctor`, `colab` 2 บรรทัด, การสร้าง `notebook` (ตรวจไฟล์แล้ว แต่ไม่ได้กด Run all แทนผู้ใช้) และ `space` 1 บรรทัด
+ดูตาราง [Tested](#tested) ด้านบน ทดสอบแล้วบน Mac ชิป M3 Pro (18 GB) เมื่อ 2026-12-05 ได้แก่ `doctor`, `colab` 2 บรรทัด, การสร้าง `notebook` (ตรวจไฟล์แล้ว แต่ไม่ได้กด Run all แทนผู้ใช้), `space` 1 บรรทัด และ `kaggle` 10 บรรทัด (4 นาที 56 วินาที, บรรทัดละ ~5.7 วินาทีเท่ากับ T4 ของ Colab, ใช้ 0.07 ชั่วโมง GPU)
 
 - `mac-cpu`: ใช้ผลเดิมจาก proof kit ของเจ้าของ บรรทัดละ 24–42 วินาทีบน M3 Pro ไม่ได้รันซ้ำเพราะเครื่องใช้ร่วมกับงานหนักอื่น
 - `mac-mps`: รันได้ แต่บน Mac 18 GB ที่ใช้ร่วมกับงานอื่นทำให้ swap เกือบเต็ม จึงกำหนดให้ใช้ได้เฉพาะ Mac แรม 32 GB ขึ้นไป
-- **ยังไม่ได้ทดสอบ**: `cuda`, `cpu` บนเครื่องที่ไม่ใช่ Mac, `kaggle` และการใช้ Windows หรือ Linux เป็นเครื่องหลัก
+- **ยังไม่ได้ทดสอบ**: `cuda`, `cpu` บนเครื่องที่ไม่ใช่ Mac และการใช้ Windows หรือ Linux เป็นเครื่องหลัก
 
 ### วิธีทำเสียงให้สะอาด (clean-voice method)
 

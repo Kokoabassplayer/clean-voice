@@ -7,7 +7,7 @@ narrate.py uses this for `--backend auto`; `narrate.py doctor` prints the same r
 
   cuda      local NVIDIA GPU (Linux/Windows)               fastest, free, automatic
   colab     Colab with compute units (Pro / pay-as-you-go)  fast, ~0.1 unit a run, automatic (colab CLI)
-  kaggle    Kaggle notebook GPU (free weekly quota)         free, automatic (kaggle CLI), slower start
+  kaggle    Kaggle notebook GPU (free weekly quota)         free, automatic (kaggle CLI), as fast as colab
   notebook  free Colab, a notebook YOU press Run all on     free, fast GPU, one manual step
   mac-mps   Apple Silicon GPU (32 GB+ Mac, ~14 GB free)     free, automatic
   mac-cpu   Apple Silicon CPU (bf16)                        free, automatic, 25-40 s a line
@@ -44,7 +44,7 @@ MANUAL = {"notebook"}
 PAID = {"colab"}
 # Seconds: fixed (start + install + model load) and per line. Measured where marked in the README, else estimates.
 TIMING = {
-    "cuda": (90, 6), "colab": (240, 6), "kaggle": (420, 8), "notebook": (360, 6),
+    "cuda": (90, 6), "colab": (240, 6), "kaggle": (230, 6), "notebook": (360, 6),
     "mac-mps": (90, 6), "mac-cpu": (60, 40), "cpu": (90, 90), "space": (30, 300),
 }
 FIRST_RUN = 300  # local: one-time Python env (~2 GB) + model download (~5 GB), depends on the connection

@@ -1,5 +1,9 @@
 # clean-voice
 
+[![Watch the 74-second clean-voice explainer (Thai narration, English subtitles)](docs/clean-voice-explainer.jpg)](https://github.com/Kokoabassplayer/clean-voice/releases/download/v1.0.0/clean-voice-explainer.mp4)
+
+▶ **[Watch the explainer](https://github.com/Kokoabassplayer/clean-voice/releases/download/v1.0.0/clean-voice-explainer.mp4)** (74 s, Thai narration with English subtitles) · [9:16 cut for social](https://github.com/Kokoabassplayer/clean-voice/releases/download/v1.0.0/clean-voice-explainer-9x16.mp4). Its narration was made with this repo on Kaggle's free GPU.
+
 Clean narration in one fixed voice, made on whatever computer you have: an NVIDIA GPU, Google Colab, Kaggle's free GPU, a Mac, or any CPU. Also packaged as two agent skills, so Claude Code (or any agent that reads `SKILL.md` skills) picks the best option for you and does the rest.
 
 - **`clean-voice`**: give it a short recording of a voice, its exact transcript and your lines; get back one clean wav per line, all in that voice, denoised, loudness-matched and trimmed.
@@ -145,11 +149,14 @@ scripts/doctor.py             probes the machine, ranks backends, estimates time
 scripts/voice_job.py          generation + cleaning; the same file runs on every backend
 scripts/clean_voice.py        the clean chain; also a local CLI for any audio file
 examples/lines.txt            sample lines
+docs/clean-voice-explainer.jpg  video thumbnail (the videos are v1.0.0 release assets)
 ```
 
 ---
 
 ## ภาษาไทย
+
+▶ [ดูวิดีโออธิบาย 74 วินาที](https://github.com/Kokoabassplayer/clean-voice/releases/download/v1.0.0/clean-voice-explainer.mp4) (บรรยายไทย ซับอังกฤษ) · [แนวตั้ง 9:16](https://github.com/Kokoabassplayer/clean-voice/releases/download/v1.0.0/clean-voice-explainer-9x16.mp4)
 
 ทำเสียงบรรยายเสียงเดียวกันทุกบรรทัด เสียงสะอาด บนเครื่องที่คุณมีอยู่แล้ว ไม่ว่าจะเป็นการ์ดจอ NVIDIA, Google Colab, GPU ฟรีของ Kaggle, เครื่อง Mac หรือ CPU ธรรมดา และแพ็กเป็น agent skill สองตัว ให้ Claude Code (หรือ agent ที่อ่าน `SKILL.md` ได้) เลือกทางที่ดีที่สุดให้และทำต่อจนเสร็จ
 

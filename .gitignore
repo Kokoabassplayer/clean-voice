@@ -14,3 +14,6 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
+# videos and full-size posters live on the GitHub release, not in git
+*.mp4
+docs/*-poster.png
